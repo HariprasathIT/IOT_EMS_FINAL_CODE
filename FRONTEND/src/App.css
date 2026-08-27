@@ -1,0 +1,44 @@
+/* Base arrow */
+.custom-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.9);
+  color: #111827;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+/* Left / Right position */
+.left-arrow {
+  left: -10px;
+}
+
+.right-arrow {
+  right: -10px;
+}
+
+/* Hover */
+.custom-arrow:hover {
+  background: #111827;
+  color: white;
+  transform: translateY(-50%) scale(1.1);
+}
+
+/* Hide on mobile (optional) */
+@media (max-width: 640px) {
+  .custom-arrow {
+    display: none;
+  }
+}
