@@ -18,6 +18,43 @@ import API from '../../services/api';
 import { Toaster } from 'react-hot-toast';
 import socket from '../../services/socket';
 
+function CurrentDateTime() {
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div>
+      <p className="text-[11px] text-gray-400 uppercase tracking-wide">
+        Today
+      </p>
+
+      <p className="text-[18px] font-semibold text-gray-800 dark:text-gray-100">
+        {currentTime.toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })}
+      </p>
+
+      <p className="text-[15px] text-gray-500 dark:text-gray-400 mt-0.5">
+        {currentTime.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })}
+      </p>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [loadingDevices, setLoadingDevices] = useState(false);
@@ -44,13 +81,13 @@ export default function Dashboard() {
         prev.map((device) =>
           String(device.device_id) === String(payload.device_id)
             ? {
-                ...device,
-                status: 'online',
-                temp: payload.temperature ?? device.temp,
-                hum: payload.humidity ?? device.hum,
-                battery: payload.battery ?? device.battery,
-                last_seen: payload.timestamp ?? device.last_seen,
-              }
+              ...device,
+              status: 'online',
+              temp: payload.temperature ?? device.temp,
+              hum: payload.humidity ?? device.hum,
+              battery: payload.battery ?? device.battery,
+              last_seen: payload.timestamp ?? device.last_seen,
+            }
             : device
         )
       );
@@ -63,9 +100,9 @@ export default function Dashboard() {
         prev.map((device) =>
           String(device.device_id) === String(data.device_id)
             ? {
-                ...device,
-                status: 'offline',
-              }
+              ...device,
+              status: 'offline',
+            }
             : device
         )
       );
@@ -78,10 +115,10 @@ export default function Dashboard() {
         prev.map((device) =>
           String(device.device_id) === String(data.device_id)
             ? {
-                ...device,
-                status: 'online',
-                last_seen: data.last_seen ?? device.last_seen,
-              }
+              ...device,
+              status: 'online',
+              last_seen: data.last_seen ?? device.last_seen,
+            }
             : device
         )
       );
@@ -125,19 +162,19 @@ export default function Dashboard() {
 
         setDashboardStats([
           {
-            title: 'Today Temp',
+            title: 'Today Avg Temperature',
             value: `${listRes.data.todayTemp || 0} °C`,
           },
           {
-            title: 'Humidity',
+            title: 'Today Avg Humidity',
             value: `${listRes.data.humidity || 0} %`,
           },
           {
-            title: 'Weekly Avg',
+            title: 'Weekly Avg Temperature',
             value: `${listRes.data.weeklyAvg || 0} °C`,
           },
           {
-            title: 'Monthly Avg',
+            title: 'Monthly Avg Temperature',
             value: `${listRes.data.monthlyAvg || 0} °C`,
           },
           {
@@ -308,7 +345,11 @@ export default function Dashboard() {
       lastSeen: selectedDevice.last_seen ?? prev?.lastSeen ?? null,
     }));
   }, [devices, zoneDeviceId]);
-  
+
+  const [weeklyAverage, setWeeklyAverage] = useState({
+    temp: 0,
+    hum: 0,
+  });
 
   useEffect(() => {
     if (!chartDeviceId) return;
@@ -332,17 +373,27 @@ export default function Dashboard() {
 
         setTrendData(fullDayData);
 
+
+
         const weeklyRes = await API.get(`/analytics/weekly-trend`);
 
-        const formatted = weeklyRes.data.map((item) => ({
-          name: new Date(item.day || item.date).toLocaleDateString('en-US', {
+        const formatted = weeklyRes.data.data.map((item) => ({
+          name: new Date(item.date).toLocaleDateString('en-US', {
             weekday: 'short',
           }),
-          temperature: item.temperature || item.avg_temp || 0,
-          humidity: item.humidity || item.avg_hum || 0,
+
+          temperature: item.avg_temp ?? 0,
+
+          humidity: item.avg_hum ?? 0,
         }));
 
         setMonthlyBarData(formatted);
+
+        // Weekly overall averages
+        setWeeklyAverage({
+          temp: weeklyRes.data.avgTemp,
+          hum: weeklyRes.data.avgHum,
+        });
       } catch (e) {
         console.log(e);
       }
@@ -396,6 +447,7 @@ export default function Dashboard() {
     if (saved) setDashboardOptions((prev) => ({ ...prev, ...saved }));
   }, []);
 
+
   return (
     <>
       <Toaster position="top-right" />
@@ -435,8 +487,8 @@ export default function Dashboard() {
               {/* Calendar Icon */}
               <div
                 className="
-          w-9
-          h-9
+          w-14
+          h-14
           rounded-lg
           bg-red-50
           dark:bg-red-950/30
@@ -448,7 +500,7 @@ export default function Dashboard() {
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="w-5 h-5"
+                  className="w-6 h-6"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -462,21 +514,8 @@ export default function Dashboard() {
                 </svg>
               </div>
 
-              {/* Date */}
-              <div>
-                <p className="text-[11px] text-gray-400 uppercase tracking-wide">
-                  Today
-                </p>
-
-                <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                  {new Date().toLocaleDateString('en-US', {
-                    weekday: 'long',
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </p>
-              </div>
+              {/* Date & Time */}
+              <CurrentDateTime />
             </div>
           </div>
         </div>
@@ -523,11 +562,10 @@ export default function Dashboard() {
         text-[11px]
         font-semibold
         capitalize
-        ${
-          device.status === 'offline'
-            ? 'bg-red-100 text-red-600'
-            : 'bg-green-100 text-green-700'
-        }
+        ${device.status === 'offline'
+                        ? 'bg-red-100 text-red-600'
+                        : 'bg-green-100 text-green-700'
+                      }
       `}
                   >
                     {device.status || 'offline'}
@@ -734,12 +772,16 @@ px-3 py-1
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="bg-red-50 rounded-2xl px-4 py-3 flex items-center justify-between ">
                   <p className="text-sm text-gray-500">Avg Temp</p>
-                  <h3 className="text-2xl font-bold text-[#ED1C24]">36.8°</h3>
+                  <h3 className="text-2xl font-bold text-[#ED1C24]">
+                    {weeklyAverage.temp}°
+                  </h3>
                 </div>
 
                 <div className="bg-yellow-50 rounded-2xl px-4 py-3 flex items-center justify-between">
                   <p className="text-sm text-gray-500">Avg Hum</p>
-                  <h3 className="text-2xl font-bold text-[#c89a00]">30%</h3>
+                  <h3 className="text-2xl font-bold text-[#c89a00]">
+                    {weeklyAverage.hum}%
+                  </h3>
                 </div>
               </div>
 

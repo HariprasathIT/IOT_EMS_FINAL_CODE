@@ -1,4 +1,5 @@
 const sqlite3 = require('sqlite3').verbose();
+const bcrypt = require('bcrypt');
 
 const db = new sqlite3.Database('./database.sqlite', err => {
   if (err) {
@@ -24,6 +25,7 @@ db.serialize(() => {
       username TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
       role TEXT NOT NULL CHECK(role IN ('MASTER', 'USER')),
+      permissions TEXT DEFAULT '[]',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
@@ -136,6 +138,65 @@ CREATE TABLE IF NOT EXISTS device_alert_state (
 `);
 
 });
+
+// ========================================
+// CREATE DEFAULT MASTER USER
+// ========================================
+
+function createDefaultMaster() {
+  db.get(
+    `SELECT id FROM users WHERE role = 'MASTER' LIMIT 1`,
+    async (err, row) => {
+      if (err) {
+        console.error('Master check error:', err.message);
+        return;
+      }
+
+      // MASTER already exists
+      if (row) {
+        return;
+      }
+
+      const username = 'Boeing';
+      const password = 'Master@123';
+
+      try {
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        db.run(
+          `INSERT INTO users
+           (username, password, role, permissions)
+           VALUES (?, ?, ?, ?)`,
+          [
+            username,
+            hashedPassword,
+            'MASTER',
+            JSON.stringify(['ALL']),
+          ],
+          err => {
+            if (err) {
+              console.error(
+                'Default Master creation error:',
+                err.message
+              );
+            } else {
+              console.log(
+                '✅ Default MASTER account created'
+              );
+            }
+          }
+        );
+      } catch (error) {
+        console.error(
+          'Master password hash error:',
+          error.message
+        );
+      }
+    }
+  );
+}
+
+createDefaultMaster();
 
 module.exports = db;
 

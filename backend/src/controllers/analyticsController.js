@@ -297,6 +297,18 @@ const getWeeklyTrend = (req, res) => {
     ORDER BY DATE(timestamp) ASC
   `;
 
+  // Overall 7-day average
+  const averageQuery = `
+    SELECT
+      ROUND(AVG(temperature), 1) AS avg_temp,
+      ROUND(AVG(humidity), 1) AS avg_hum
+    FROM sensor_logs
+    WHERE DATE(timestamp) >= DATE('now', '-6 days', 'localtime')
+      AND DATE(timestamp) <= DATE('now', 'localtime')
+      AND temperature IS NOT NULL
+      AND humidity IS NOT NULL
+  `;
+
   db.all(query, [], (err, rows) => {
     if (err) {
       console.error('Weekly Trend Error:', err);
@@ -306,30 +318,46 @@ const getWeeklyTrend = (req, res) => {
       });
     }
 
-    // Always return exactly the last 7 calendar days.
-    const result = [];
+    db.get(averageQuery, [], (avgErr, average) => {
+      if (avgErr) {
+        console.error('Weekly Average Error:', avgErr);
 
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
+        return res.status(500).json({
+          error: 'Failed to fetch weekly average',
+        });
+      }
 
-      const dateStr =
-        date.getFullYear() +
-        '-' +
-        String(date.getMonth() + 1).padStart(2, '0') +
-        '-' +
-        String(date.getDate()).padStart(2, '0');
+      // Always return exactly the last 7 calendar days.
+      const result = [];
 
-      const found = rows.find(row => row.date === dateStr);
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
 
-      result.push({
-        date: dateStr,
-        avg_temp: found ? found.avg_temp : null,
-        avg_hum: found ? found.avg_hum : null,
+        const dateStr =
+          date.getFullYear() +
+          '-' +
+          String(date.getMonth() + 1).padStart(2, '0') +
+          '-' +
+          String(date.getDate()).padStart(2, '0');
+
+        const found = rows.find(row => row.date === dateStr);
+
+        result.push({
+          date: dateStr,
+          avg_temp: found ? found.avg_temp : null,
+          avg_hum: found ? found.avg_hum : null,
+        });
+      }
+
+      res.json({
+        data: result,
+
+        // Overall average for the complete 7-day period
+        avgTemp: average?.avg_temp ?? 0,
+        avgHum: average?.avg_hum ?? 0,
       });
-    }
-
-    res.json(result);
+    });
   });
 };
 

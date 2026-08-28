@@ -90,7 +90,7 @@ export default function Header({ toggleSidebar, theme, setTheme }) {
                   theme === 'dark' ? 'text-white' : 'text-gray-900'
                 }`}
               >
-                Environmental Management System
+                Environmental Monitoring System
               </h1>
               <span
                 className={`text-xs ${

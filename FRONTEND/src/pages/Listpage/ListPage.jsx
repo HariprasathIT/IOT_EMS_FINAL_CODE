@@ -135,7 +135,7 @@ const loadDevices = async () => {
   // UI
   // ---------------------------------------------------------
   return (
-    <div className="p-4 md:p-6 bg-[#f5f6fa] dark:bg-[#0D0D0DD9] min-h-screen">
+    <div className="p-4 md:p-6 bg-[#f5f6fa] dark:bg-[#0D0D0DD9]">
       {/* =====================================================
           HEADER
       ===================================================== */}
